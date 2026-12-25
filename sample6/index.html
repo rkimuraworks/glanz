@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!--
+    sample6：root案 × sample2（試作）
+    冒頭 = sample2（円が回り、三角がはまる）→ スクロールで root案のパーツの動きが始まり、
+    事業内容の各場面に合わせて形を変え、最後に中央で G マークへ合体してご連絡へ。
+    外部ライブラリは不使用。JS 無効・動きを減らす設定では、同じ絵を静止画で表示します。
+  -->
+  <title>GLANZ | 広告制作・写真・パッケージ・映像</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #23282b;
+      --grey: #9DA5A9;
+      --orange: #FF5500;
+      --paper: #f6f7f7;
+      --line: #dfe3e5;
+      --header-h: 64px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: var(--header-h); }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      line-height: 1.8;
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+    .nb { display: inline-block; }
+
+    /* ---------- ヘッダー ---------- */
+    .site-header {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: rgba(246, 247, 247, .94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      z-index: 100;
+    }
+    .brand { display: block; width: 104px; }
+    .brand svg { display: block; width: 100%; height: auto; fill: var(--ink); }
+
+    .nav-list {
+      display: flex;
+      gap: 28px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nav-list a { text-decoration: none; }
+    .nav-list a:hover { color: var(--orange); }
+
+    .menu-toggle {
+      display: none;
+      position: relative;
+      width: 44px;
+      height: 44px;
+      margin-right: -10px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+    .menu-toggle span {
+      position: absolute;
+      left: 11px;
+      width: 22px;
+      height: 2px;
+      background: var(--ink);
+      transition: transform .3s ease, opacity .2s ease, top .3s ease;
+    }
+    .menu-toggle span:nth-child(1) { top: 14px; }
+    .menu-toggle span:nth-child(2) { top: 21px; }
+    .menu-toggle span:nth-child(3) { top: 28px; }
+    .menu-toggle[aria-expanded="true"] span:nth-child(1) { top: 21px; transform: rotate(45deg); }
+    .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .menu-toggle[aria-expanded="true"] span:nth-child(3) { top: 21px; transform: rotate(-45deg); }
+
+    @keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- ヒーロー：巨大なGマークが主役 ---------- */
+    .hero {
+      position: relative;
+      margin-top: var(--header-h);
+      height: calc(100svh - var(--header-h));
+      min-height: 520px;
+      overflow: hidden;
+    }
+    .hero-mark {
+      position: absolute;
+      top: 50%;
+      right: -7vw;
+      width: min(82vh, 64vw);
+      height: auto;
+      transform: translateY(-50%);
+      overflow: visible;
+    }
+    .mark-grey, .mark-orange { transform-box: view-box; transform-origin: 50% 50%; }
+    .mark-grey { fill: var(--grey); animation: spinIn 1.4s cubic-bezier(.2, .7, .1, 1) both; }
+    .mark-orange { fill: var(--orange); animation: popIn .7s cubic-bezier(.2, .8, .2, 1) .95s both; }
+
+    @keyframes spinIn { from { transform: rotate(-240deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes popIn { from { transform: translate(60px, 60px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes riseIn { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .hero-copy {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      padding: 0 24px 56px;
+    }
+    .hero-copy h1 {
+      margin: 0;
+      font-size: clamp(32px, 6.2vw, 96px);
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: -.01em;
+    }
+    .hero-copy h1 .nb { display: block; animation: riseIn .8s ease both; }
+    .hero-copy h1 .nb:nth-child(1) { animation-delay: .5s; }
+    .hero-copy h1 .nb:nth-child(2) { animation-delay: .65s; }
+    .hero-copy p {
+      margin: 20px 0 0;
+      font-size: 14px;
+      font-weight: 500;
+      animation: riseIn .8s ease .8s both;
+    }
+
+    /* ---------- 事業内容：色面で区切る ---------- */
+    .section-head {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 96px 24px 48px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 48px;
+      align-items: end;
+    }
+    .section-head h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 900; line-height: 1.2; }
+    .section-head p { margin: 0; max-width: 28em; }
+
+    .band, .gather { position: relative; }
+    .band {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 0 32px;
+      align-items: center;
+      padding: 72px max(24px, calc((100vw - 1240px) / 2));
+    }
+    .band h3 {
+      margin: 0;
+      font-size: clamp(40px, 8vw, 116px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -.02em;
+      word-break: keep-all;
+    }
+    .band .en { margin: 0 0 10px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+    .band .desc { margin: 24px 0 0; max-width: 26em; font-size: 17px; font-weight: 500; }
+    .band-text { position: relative; z-index: 2; }
+    .band-art { display: flex; align-items: center; justify-content: center; }
+    .art { display: block; width: min(38vw, 62svh, 540px); aspect-ratio: 1; overflow: visible; }
+
+    .b1 { background: var(--grey); }
+    .b2 { background: var(--orange); }
+    .b3 { background: var(--ink); color: #fff; }
+    .b4 { background: #fff; }
+
+    /* ---------- 最後：中央で G マークに合体 ---------- */
+    .gather { padding: 96px 24px; }
+    .gather-in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5svh; }
+    .gather .art { width: min(56vw, 48svh, 460px); }
+    .gather-word { width: min(48vw, 40svh, 380px); }
+    .gather-word svg { display: block; width: 100%; height: auto; fill: var(--ink); }
+
+    /* ---------- 動く円と三角（JS が動いているときだけ .live が付く） ---------- */
+    .stage { display: none; }
+    .live .stage {
+      display: block;
+      position: fixed;
+      left: 0; top: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;             /* 絵より手前、文字より奥 */
+      pointer-events: none;
+    }
+    .stage .mark-grey, .stage .mark-orange { fill: inherit; transform-origin: 100px 100px; }
+    .live .hero-mark, .live .still { visibility: hidden; }
+    .live .hero-copy, .live .section-head { z-index: 2; }
+    .live .section-head { position: relative; min-height: 70svh; align-content: center; }
+    .live .band { height: 165svh; padding-top: 0; padding-bottom: 0; align-items: start; }
+    .live .band-art, .live .band-text, .live .gather-in {
+      position: sticky;
+      top: var(--header-h);
+      height: calc(100svh - var(--header-h));
+    }
+    .live .band-text { display: flex; flex-direction: column; justify-content: center; }
+    .live .gather { height: 170svh; padding-top: 0; padding-bottom: 0; }
+    .live .gather-word { opacity: var(--word, 0); transform: translateY(calc((1 - var(--word, 0)) * 16px)); }
+
+    /* 冒頭が途中で止まっても完成形にする保険 */
+    .intro-done .hero *, .intro-done .stage * { animation: none !important; }
+
+    /* ---------- ご連絡 ---------- */
+    .contact { position: relative; z-index: 2; background: var(--orange); }
+    .contact-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(72px, 11vw, 144px) 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 40px;
+    }
+    .contact h2 { margin: 0; font-size: clamp(38px, 7vw, 96px); font-weight: 900; line-height: 1.15; letter-spacing: -.02em; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 22px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color .25s ease, color .25s ease;
+    }
+    .btn-orange { background: var(--orange); color: var(--ink); }
+    .btn-ink { min-height: 64px; padding: 0 48px; font-size: 18px; background: var(--ink); color: #fff; }
+    .btn-orange:hover { background: var(--ink); color: #fff; }
+    .btn-ink:hover { background: #fff; color: var(--ink); }
+    .contact a:focus-visible { outline-color: var(--ink); }
+    .header-right { display: flex; align-items: center; gap: 28px; }
+
+    /* ---------- 会社情報 ---------- */
+    .company {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 96px 24px 112px;
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 32px 48px;
+    }
+    .company h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 900; line-height: 1.2; }
+    .info { margin: 0; border-top: 2px solid var(--ink); }
+    .info div { display: grid; grid-template-columns: 7em 1fr; gap: 8px 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .info dt { font-weight: 700; }
+    .info dd { margin: 0; }
+    .info .address { font-size: 20px; font-weight: 700; line-height: 1.6; }
+    .map-link { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 700; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+    footer {
+      padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* ---------- スマホ ---------- */
+    @media (max-width: 768px) {
+      :root { --header-h: 56px; }
+      .site-header { padding: 0 16px; }
+      .brand { width: 92px; }
+      .menu-toggle { display: block; }
+      .nav-list {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0; right: 0;
+        flex-direction: column;
+        gap: 0;
+        font-size: 17px;
+        background: rgba(246, 247, 247, .98);
+        border-bottom: 1px solid var(--line);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, .06);
+      }
+      .nav-list.is-open { display: flex; animation: menuIn .25s ease; }
+      .nav-list li + li { border-top: 1px solid var(--line); }
+      .nav-list a { display: block; padding: 18px 16px; }
+
+      .hero-mark { width: 100vw; right: -26vw; top: 4%; transform: none; }
+      .hero-copy { padding: 0 16px 40px; }
+
+      .section-head { grid-template-columns: 1fr; padding: 64px 16px 32px; }
+      .header-right { gap: 10px; }
+      .site-header .btn { padding: 0 14px; font-size: 13px; }
+      /* 絵が上、文字が下 */
+      .band { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 56px 16px; }
+      .band-art { order: -1; }
+      .band h3 { font-size: clamp(38px, 14vw, 88px); }
+      .band .desc { margin-top: 14px; font-size: 16px; }
+      .art { width: min(68vw, 38svh); }
+      .live .band > * { grid-area: 1 / 1; }
+      .live .band-art { align-items: flex-start; padding-top: 5svh; }
+      .live .band-text { justify-content: flex-end; padding-bottom: 7svh; }
+      .gather .art { width: min(70vw, 44svh); }
+      .gather-word { width: min(60vw, 38svh); }
+      .contact-inner { padding-left: 16px; padding-right: 16px; }
+      .contact .btn { width: 100%; }
+      .company { grid-template-columns: 1fr; padding: 64px 16px 72px; }
+      .info div { grid-template-columns: 1fr; gap: 2px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="GLANZ トップへ">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146.45 29.98" role="img" aria-label="GLANZ">
+        <path d="m9.83,14.17h9.75v5.76c-.05,2.83-.99,5.21-2.82,7.12-1.84,1.9-4.16,2.88-6.96,2.93-2.16-.05-3.95-.6-5.4-1.63-1.47-1-2.53-2.15-3.2-3.46-.2-.43-.38-.83-.54-1.22-.15-.4-.28-.91-.38-1.51-.19-1.14-.28-3.33-.28-6.57s.09-5.49.28-6.6c.2-1.11.51-2.01.92-2.7.67-1.31,1.73-2.47,3.2-3.5,1.44-1.04,3.24-1.57,5.4-1.59,2.65.03,4.8.83,6.47,2.43,1.67,1.61,2.72,3.59,3.16,5.96h-4.41c-.34-1.14-.95-2.12-1.85-2.93-.93-.77-2.06-1.16-3.39-1.19-.98.03-1.82.23-2.52.6-.72.39-1.29.88-1.73,1.46-.54.61-.9,1.4-1.07,2.36-.2,1.01-.3,2.91-.3,5.7s.1,4.68.3,5.66c.18.99.53,1.79,1.07,2.4.44.58,1.02,1.06,1.73,1.42.7.43,1.54.64,2.52.64,1.62,0,2.96-.57,4.01-1.71,1.05-1.09,1.6-2.53,1.62-4.31v-1.48h-5.6v-4.04h.02Z"/>
+        <polygon points="33.15 1.43 37.3 1.43 37.3 25.71 50.67 25.71 50.67 29.75 33.15 29.75 33.15 1.43"/>
+        <polygon points="96.03 1.43 99.95 1.43 112.37 21.56 112.44 21.56 112.44 1.43 116.6 1.43 116.6 29.75 112.66 29.75 100.26 9.62 100.18 9.62 100.18 29.75 96.03 29.75 96.03 1.43"/>
+        <polygon points="128.93 26.19 141.37 5.24 129.04 5.24 129.04 1.43 146.45 1.43 146.45 4.66 133.57 25.71 146.45 25.71 146.45 29.75 128.93 29.75 128.93 26.19"/>
+        <polygon points="73.18 0 60.09 29.75 64.57 29.75 73.17 9.89 81.69 29.75 86.17 29.75 73.18 0"/>
+      </svg>
+    </a>
+
+    <div class="header-right">
+    <ul class="nav-list" id="navList">
+      <li><a href="#business">事業内容</a></li>
+      <li><a href="#company">会社情報</a></li>
+    </ul>
+    <a class="btn btn-orange" href="#contact">お問い合わせ</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="メニューを開く" aria-expanded="false" aria-controls="navList">
+      <span></span><span></span><span></span>
+    </button>
+    </div>
+  </header>
+
+  <!-- ※ 文言・住所はすべてダミーです -->
+  <main id="top">
+    <!-- 動く円と三角。位置は下の script の scenes で決まります -->
+    <svg class="stage" id="stage" aria-hidden="true">
+      <g id="ring" fill="#9DA5A9"><path class="mark-grey" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/></g>
+      <g id="tri" fill="#FF5500"><polygon class="mark-orange" points="200,105.3 200,187.3 118,105.3"/></g>
+    </svg>
+
+    <section class="hero" aria-label="トップ">
+      <svg class="hero-mark" viewBox="0 0 200 200" aria-hidden="true">
+        <path class="mark-grey" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/>
+        <polygon class="mark-orange" points="200,105.3 200,187.3 118,105.3"/>
+      </svg>
+      <div class="hero-copy">
+        <h1><span class="nb">見つけてもらう。</span><span class="nb">覚えてもらう。</span></h1>
+        <p>横浜の広告制作会社 GLANZ</p>
+      </div>
+    </section>
+
+    <section id="business" aria-labelledby="business-title">
+      <div class="section-head">
+        <h2 id="business-title">事業内容</h2>
+        <p>撮影からデザイン、印刷、映像まで。広告に必要なものを、ひとつのチームでつくります。</p>
+      </div>
+
+      <article class="band b1" data-scene>
+        <div class="band-text">
+          <p class="en">Photography</p>
+          <h3>写真撮影</h3>
+          <p class="desc">商品、人物、空間まで。広告に使える一枚を、企画から撮影、レタッチまで手がけます。</p>
+        </div>
+        <div class="band-art">
+          <svg class="art" viewBox="0 0 1000 1000" aria-hidden="true">
+            <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b38a"/><stop offset=".6" stop-color="#d98c7a"/><stop offset="1" stop-color="#4a5d75"/></linearGradient><clipPath id="lens"><circle cx="500" cy="500" r="290"/></clipPath></defs>
+            <g clip-path="url(#lens)"><rect x="200" y="200" width="600" height="600" fill="url(#sky)"/><circle cx="570" cy="490" r="72" fill="#fff3dd"/><rect x="200" y="590" width="600" height="220" fill="#2b3a4d"/></g>
+            <g class="still"><path fill="#ffffff" transform="translate(500 500) rotate(135) scale(5.2) translate(-100 -100)" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/><polygon fill="#FF5500" transform="translate(930 130) rotate(100) scale(3.1) translate(-172.67 -132.63)" points="200,105.3 200,187.3 118,105.3"/></g>
+          </svg>
+        </div>
+      </article>
+
+      <article class="band b2" data-scene>
+        <div class="band-text">
+          <p class="en">Package Design</p>
+          <h3>パッケージ<wbr>デザイン</h3>
+          <p class="desc">手に取った瞬間に伝わる形と色を。構造の設計から印刷の立ち会いまで対応します。</p>
+        </div>
+        <div class="band-art">
+          <svg class="art" viewBox="0 0 1000 1000" aria-hidden="true">
+            <rect x="200" y="100" width="600" height="850" fill="#fff"/>
+            <g class="still"><path fill="#23282b" transform="translate(500 690) rotate(360) scale(2.1) translate(-100 -100)" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/><polygon fill="#23282b" transform="translate(500 200) rotate(135) scale(5.17) translate(-172.67 -132.63)" points="200,105.3 200,187.3 118,105.3"/></g>
+          </svg>
+        </div>
+      </article>
+
+      <article class="band b3" data-scene>
+        <div class="band-text">
+          <p class="en">Print</p>
+          <h3>チラシ・<wbr>ポスター</h3>
+          <p class="desc">街で目に留まり、最後まで読んでもらえる紙面を。企画、デザイン、印刷の手配まで行います。</p>
+        </div>
+        <div class="band-art">
+          <svg class="art" viewBox="0 0 1000 1000" aria-hidden="true">
+            <g transform="rotate(-6 500 500)"><rect x="170" y="40" width="660" height="920" fill="#fff"/><path d="M225 720H440V742H225zM225 775H400V790H225zM225 815H420V830H225zM225 855H370V870H225z" fill="#23282b"/></g>
+            <g class="still"><path fill="#9DA5A9" transform="translate(440 350) rotate(500) scale(3) translate(-100 -100)" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/><polygon fill="#FF5500" transform="translate(744 816) rotate(444) scale(4.4) translate(-172.67 -132.63)" points="200,105.3 200,187.3 118,105.3"/></g>
+          </svg>
+        </div>
+      </article>
+
+      <article class="band b4" data-scene>
+        <div class="band-text">
+          <p class="en">Film</p>
+          <h3>動画制作</h3>
+          <p class="desc">商品紹介やブランドムービー、SNS向けの短い動画まで。撮影から編集まで社内で完結します。</p>
+        </div>
+        <div class="band-art">
+          <svg class="art" viewBox="0 0 1000 1000" aria-hidden="true">
+            <rect x="0" y="219" width="1000" height="562" fill="#23282b"/><path d="M50 728H950V734H50z" fill="#fff" fill-opacity=".35"/><path d="M50 728H380V734H50z" fill="#FF5500"/>
+            <g class="still"><path fill="#9DA5A9" transform="translate(500 500) rotate(630) scale(2.6) translate(-100 -100)" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/><polygon fill="#FF5500" transform="translate(500 500) rotate(765) scale(1.55) translate(-172.67 -132.63)" points="200,105.3 200,187.3 118,105.3"/></g>
+          </svg>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- 円と三角が中央で合体して G マークに戻る -->
+    <section class="gather" data-scene aria-label="GLANZ">
+      <div class="gather-in">
+        <svg class="art" viewBox="0 0 200 200" aria-hidden="true"><g class="still"><path fill="#9DA5A9" d="M100,152.4c-28.9,0-52.4-23.4-52.4-52.4S71.1,47.6,100,47.6c25.5,0,46.7,18.2,51.4,42.3h48.1 C194.4,39.4,151.8,0,100,0C44.8,0,0,44.8,0,100s44.8,100,100,100c25.3,0,48.3-9.4,65.9-24.8l-33.8-33.8 C123.2,148.2,112.1,152.4,100,152.4"/><polygon fill="#FF5500" points="200,105.3 200,187.3 118,105.3"/></g></svg>
+        <div class="gather-word" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146.45 29.98">
+        <path d="m9.83,14.17h9.75v5.76c-.05,2.83-.99,5.21-2.82,7.12-1.84,1.9-4.16,2.88-6.96,2.93-2.16-.05-3.95-.6-5.4-1.63-1.47-1-2.53-2.15-3.2-3.46-.2-.43-.38-.83-.54-1.22-.15-.4-.28-.91-.38-1.51-.19-1.14-.28-3.33-.28-6.57s.09-5.49.28-6.6c.2-1.11.51-2.01.92-2.7.67-1.31,1.73-2.47,3.2-3.5,1.44-1.04,3.24-1.57,5.4-1.59,2.65.03,4.8.83,6.47,2.43,1.67,1.61,2.72,3.59,3.16,5.96h-4.41c-.34-1.14-.95-2.12-1.85-2.93-.93-.77-2.06-1.16-3.39-1.19-.98.03-1.82.23-2.52.6-.72.39-1.29.88-1.73,1.46-.54.61-.9,1.4-1.07,2.36-.2,1.01-.3,2.91-.3,5.7s.1,4.68.3,5.66c.18.99.53,1.79,1.07,2.4.44.58,1.02,1.06,1.73,1.42.7.43,1.54.64,2.52.64,1.62,0,2.96-.57,4.01-1.71,1.05-1.09,1.6-2.53,1.62-4.31v-1.48h-5.6v-4.04h.02Z"/>
+        <polygon points="33.15 1.43 37.3 1.43 37.3 25.71 50.67 25.71 50.67 29.75 33.15 29.75 33.15 1.43"/>
+        <polygon points="96.03 1.43 99.95 1.43 112.37 21.56 112.44 21.56 112.44 1.43 116.6 1.43 116.6 29.75 112.66 29.75 100.26 9.62 100.18 9.62 100.18 29.75 96.03 29.75 96.03 1.43"/>
+        <polygon points="128.93 26.19 141.37 5.24 129.04 5.24 129.04 1.43 146.45 1.43 146.45 4.66 133.57 25.71 146.45 25.71 146.45 29.75 128.93 29.75 128.93 26.19"/>
+        <polygon points="73.18 0 60.09 29.75 64.57 29.75 73.17 9.89 81.69 29.75 86.17 29.75 73.18 0"/>
+      </svg></div>
+      </div>
+    </section>
+
+    <!-- 遷移先は未定。決まったらボタンの href="#contact" を差し替える -->
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <div class="contact-inner">
+        <h2 id="contact-title"><span class="nb">ご連絡、</span><span class="nb">お待ちしています。</span></h2>
+        <a class="btn btn-ink" href="#contact">お問い合わせ</a>
+      </div>
+    </section>
+
+    <section id="company" class="company" aria-labelledby="company-title">
+      <h2 id="company-title">会社情報</h2>
+      <dl class="info">
+        <div>
+          <dt>会社名</dt>
+          <dd>株式会社グランツ</dd>
+        </div>
+        <div>
+          <dt>所在地</dt>
+          <dd class="address">
+            〒220-0012<br>
+            神奈川県横浜市西区みなとみらい1-1-1<br>
+            サンプルビル10F<br>
+            <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A8%AA%E6%B5%9C%E5%B8%82%E8%A5%BF%E5%8C%BA%E3%81%BF%E3%81%AA%E3%81%A8%E3%81%BF%E3%82%89%E3%81%841-1-1" target="_blank" rel="noopener">Googleマップで見る</a>
+          </dd>
+        </div>
+        <div>
+          <dt>アクセス</dt>
+          <dd>みなとみらい線「みなとみらい駅」より徒歩5分</dd>
+        </div>
+        <div>
+          <dt>設立</dt>
+          <dd>2010年4月</dd>
+        </div>
+        <div>
+          <dt>代表者</dt>
+          <dd>代表取締役 山田 太郎</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>&copy; GLANZ Inc.</footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('menuToggle');
+      var navList = document.getElementById('navList');
+
+      function setMenu(open) {
+        navList.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
+      }
+      toggle.addEventListener('click', function () {
+        setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+      });
+      navList.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { setMenu(false); toggle.focus(); }
+      });
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.site-header')) setMenu(false);
+      });
+      window.matchMedia('(min-width: 769px)').addEventListener('change', function () { setMenu(false); });
+    })();
+
+    // ---------- スクロールで動く円と三角 ----------
+    (function () {
+      var root = document.documentElement;
+      var ok = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 480px)');
+      var ring = document.getElementById('ring'), tri = document.getElementById('tri');
+      var heroMark = document.querySelector('.hero-mark');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('[data-scene]'));
+      var arts = sections.map(function (s) { return s.querySelector('.art'); });
+      var gather = sections[sections.length - 1];
+
+      // 各場面での [横, 縦, 大きさ, 角度, 色]（横・縦・大きさは絵の枠を 1 とした割合）
+      var scenes = [
+        { ring: [0.5, 0.5, 1.04, 135, "#ffffff"], tri: [0.93, 0.13, 0.62, 100, "#FF5500"] },
+        { ring: [0.5, 0.69, 0.42, 360, "#23282b"], tri: [0.5, 0.2, 1.034, 135, "#23282b"] },
+        { ring: [0.44, 0.35, 0.6, 500, "#9DA5A9"], tri: [0.744, 0.816, 0.88, 444, "#FF5500"] },
+        { ring: [0.5, 0.5, 0.52, 630, "#9DA5A9"], tri: [0.5, 0.5, 0.31, 765, "#FF5500"] }
+      ];
+      // 色が変わり始めるタイミング（移動の 0〜1）。背景の色に溶けない所で切り替える
+      var turnRing = [.7, .75, .1, 0, 0], turnTri = [0, .1, .4, 0, 0];
+      var GREY = "#9DA5A9", ORANGE = "#FF5500";
+      var CX = 172.67, CY = 132.63;                       // 三角の重心（200×200 の中での位置）
+
+      function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+      // G マークとして合体している状態
+      function joined(el, rot) {
+        var b = el.getBoundingClientRect(), w = b.width, x = b.left + w / 2, y = b.top + b.height / 2;
+        return { ring: [x, y, w, rot, rgb(GREY)],
+                 tri: [x + (CX - 100) / 200 * w, y + (CY - 100) / 200 * w, w, rot, rgb(ORANGE)] };
+      }
+      function state(i) {
+        if (i === 0) return joined(heroMark, 0);
+        if (i === sections.length) return joined(arts[i - 1], 720);
+        var b = arts[i - 1].getBoundingClientRect(), c = scenes[i - 1];
+        function f(v) { return [b.left + v[0] * b.width, b.top + v[1] * b.width, v[2] * b.width, v[3], rgb(v[4])]; }
+        return { ring: f(c.ring), tri: f(c.tri) };
+      }
+      function put(el, a, b, t, ox, oy, dx, dy, s, turn) {
+        function m(i) { return a[i] + (b[i] - a[i]) * t; }
+        var x = m(0) + dx, max = innerWidth * .86, k = Math.max(0, Math.min(1, (t - turn) / .2));
+        if (x > max) x -= (x - max) * s;                 // 移動中は画面の外へ出ていかないように
+        el.setAttribute('transform', 'translate(' + x + ' ' + (m(1) + dy) + ') rotate(' + m(3) + ') scale(' + m(2) / 200 + ') translate(' + -ox + ' ' + -oy + ')');
+        el.setAttribute('fill', 'rgb(' + a[4].map(function (v, i) { return Math.round(v + (b[4][i] - v) * k); }).join(',') + ')');
+      }
+
+      // スクロール量 → 場面番号（0 = 冒頭, 1〜4 = 事業内容, 5 = 合体）
+      function progress() {
+        var end = innerHeight * .04 - window.pageYOffset;  // 冒頭は、スクロールするとすぐ動き出す
+        for (var i = 0; i < sections.length; i++) {
+          var pin = sections[i].querySelector('.gather-in, .band-art');
+          var top = parseFloat(getComputedStyle(pin).top), b = sections[i].getBoundingClientRect();
+          var start = b.top - top;                         // 0 になると、この場面が画面に固定される
+          if (start > 0) {
+            var t = Math.max(0, Math.min(1, -end / (start - end)));
+            return i + t * t * (3 - 2 * t);
+          }
+          end = b.bottom - top - pin.offsetHeight;         // 0 になると、固定が外れて次へ動き出す
+          if (end > 0) return i + 1;
+        }
+        return sections.length;
+      }
+
+      var shown = null, raf = 0;
+      function draw() {
+        raf = 0;
+        if (!root.classList.contains('live')) return;
+        var p = progress();
+        shown = shown === null ? p : shown + (p - shown) * .16;   // 少し遅れてなめらかに付いてくる
+        if (Math.abs(p - shown) < .0008) shown = p;
+        var i = Math.min(Math.floor(shown), sections.length - 1), t = shown - i;
+        var a = state(i), b = state(i + 1), s = Math.sin(Math.PI * t);
+        // 移動の途中で、円は左上・三角は右下へ離れてからまた集まる（root案の動き）
+        var far = Math.min(innerWidth, innerHeight) * .24 * s;
+        put(ring, a.ring, b.ring, t, 100, 100, -far, -far * .6, s, turnRing[i]);
+        put(tri, a.tri, b.tri, t, CX, CY, far, far * .6, s, turnTri[i]);
+        gather.style.setProperty('--word', Math.max(0, Math.min(1, (shown - sections.length + .06) / .06)).toFixed(3));
+        if (shown !== p) request();
+      }
+      function request() { if (!raf) raf = requestAnimationFrame(draw); }
+      function mode() { root.classList.toggle('live', ok.matches); shown = null; draw(); }
+
+      mode();
+      ok.addEventListener('change', mode);
+      window.addEventListener('scroll', request, { passive: true });
+      window.addEventListener('resize', function () { shown = null; request(); });
+      window.addEventListener('load', request);
+      setTimeout(function () { root.classList.add('intro-done'); }, 2200);
+    })();
+  </script>
+</body>
+</html>
